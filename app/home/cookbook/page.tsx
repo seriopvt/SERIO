@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { BookOpen, Loader2 } from "lucide-react";
+import Link from "next/link";
 import RecipeCatalogCard, { RecipeCatalogCardProps } from "@/components/recipes/RecipeCatalogCard";
 import { useI18n } from "@/lib/i18n/I18nContext";
+import FeedbackWidget from "@/components/feedback/FeedbackWidget";
 
 type SavedRecipe = Omit<RecipeCatalogCardProps, "onSave" | "onUnsave" | "saveLoading" | "isSaved">;
 
@@ -25,7 +27,7 @@ export default function CookbookPage() {
       .then((data) => setRecipes(data.results ?? []))
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [locale]);
+  }, [locale, t]);
 
   useEffect(() => {
     fetchSaved();
@@ -44,13 +46,16 @@ export default function CookbookPage() {
   return (
     <div>
       {/* Page header */}
-      <div className="mb-8">
-        <h1 className="text-[var(--text-3xl)] font-extrabold text-[var(--color-neutral-900)] leading-tight mb-1">
-          {t("cookbook.title")}
-        </h1>
-        <p className="text-[var(--text-base)] text-[var(--color-neutral-500)]">
-          {t("cookbook.subtitle")}
-        </p>
+      <div className="mb-8 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-[var(--text-3xl)] font-extrabold text-[var(--color-neutral-900)] leading-tight mb-1">
+            {t("cookbook.title")}
+          </h1>
+          <p className="text-[var(--text-base)] text-[var(--color-neutral-500)]">
+            {t("cookbook.subtitle")}
+          </p>
+        </div>
+        <FeedbackWidget context="COOKBOOK" />
       </div>
 
       {/* Loading */}
@@ -77,7 +82,7 @@ export default function CookbookPage() {
           <p className="text-[var(--text-base)] text-[var(--color-neutral-400)] mb-6 max-w-xs mx-auto">
             {t("cookbook.emptySubtitle")}
           </p>
-          <a
+          <Link
             href="/home/recipes"
             className="
               inline-flex items-center gap-2
@@ -89,7 +94,7 @@ export default function CookbookPage() {
             "
           >
             {t("cookbook.browse")}
-          </a>
+          </Link>
         </div>
       )}
 

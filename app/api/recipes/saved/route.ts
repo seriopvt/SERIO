@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
+import type { Recipe, RecipeAm, SavedRecipe } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
@@ -27,8 +28,10 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    const results = saved.map(({ recipe }) => {
-      const source = isAm && (recipe as any).recipeAm ? (recipe as any).recipeAm : recipe;
+    type SavedWithRecipe = SavedRecipe & { recipe: Recipe & { recipeAm: RecipeAm | null } };
+
+    const results = (saved as SavedWithRecipe[]).map(({ recipe }) => {
+      const source = isAm && recipe.recipeAm ? recipe.recipeAm : recipe;
       const data = source.recipeData as Record<string, unknown> | null;
       return {
         id: recipe.id,

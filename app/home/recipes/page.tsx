@@ -20,7 +20,10 @@ const SKELETON_GRADIENTS = [
   ["rgba(245, 158, 11, 0.1)", "rgba(249, 115, 22, 0.1)"],
 ];
 
-interface PaginatedRecipe extends Omit<RecipeCatalogCardProps, "onSave" | "onUnsave" | "saveLoading" | "isSaved"> {}
+type PaginatedRecipe = Omit<
+  RecipeCatalogCardProps,
+  "onSave" | "onUnsave" | "saveLoading" | "isSaved"
+>;
 
 interface Pagination {
   total: number;
@@ -54,7 +57,7 @@ function RecipeGrid() {
       .then((d) => setData(d))
       .catch(() => setError(t("recipes.error.loadFailed")))
       .finally(() => setLoading(false));
-  }, [q, difficulty, page, locale]);
+  }, [q, difficulty, page, t]);
 
   const handleSave = useCallback(async (id: number) => {
     setLoadingIds((s) => new Set(s).add(id));

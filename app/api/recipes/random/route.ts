@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/prisma";
+import type { Recipe, RecipeAm } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
@@ -34,9 +35,11 @@ export async function GET(req: NextRequest) {
       )
     );
 
+    type RecipeWithAm = Recipe & { recipeAm: RecipeAm | null };
+
     const results = recipes
-      .filter(Boolean)
-      .map((r: any) => {
+      .filter((r): r is RecipeWithAm => Boolean(r))
+      .map((r) => {
         const source = isAm && r.recipeAm ? r.recipeAm : r;
         const data = source.recipeData as Record<string, unknown> | null;
         return {

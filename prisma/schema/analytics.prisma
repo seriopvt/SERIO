@@ -1,0 +1,47 @@
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  context   String   @db.VarChar(50)
+  message   String   @db.Text
+  rating    Int?     @db.SmallInt
+  metadata  Json?    @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([context, createdAt])
+  @@index([userId, createdAt])
+  @@map("feedbacks")
+}
+
+model UsageEvent {
+  id        String   @id @default(cuid())
+  userId    String?  @map("user_id")
+  eventType String   @map("event_type") @db.VarChar(80)
+  success   Boolean  @default(true)
+  metadata  Json?    @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([eventType, createdAt])
+  @@index([userId, createdAt])
+  @@map("usage_events")
+}
+
+model AppSession {
+  id        String    @id @default(cuid())
+  userId    String    @unique @map("user_id")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([revokedAt])
+  @@map("app_sessions")
+}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/prisma";
+import type { Recipe, RecipeAm } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
@@ -58,7 +59,8 @@ export async function GET(req: NextRequest) {
       db.recipe.count({ where }),
     ]);
 
-    const results = recipes.map((r: any) => {
+    type RecipeWithAm = Recipe & { recipeAm: RecipeAm | null };
+    const results = (recipes as RecipeWithAm[]).map((r) => {
       // Fallback to English if Amharic translation missing
       const source = isAm && r.recipeAm ? r.recipeAm : r;
       const data = source.recipeData as Record<string, unknown> | null;

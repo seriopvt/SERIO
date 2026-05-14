@@ -33,12 +33,12 @@ export default function LoginPage() {
     if (res?.error) {
       setError(t("auth.login.errorInvalid"));
     } else {
-      router.push("/home");
+      router.push("/api/auth/post-login");
     }
   }
 
   async function handleGoogleSignIn() {
-    await signIn("google", { callbackUrl: "/home" });
+    await signIn("google", { callbackUrl: "/api/auth/post-login" });
   }
 
   return (

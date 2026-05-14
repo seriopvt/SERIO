@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { RefreshCw, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n/I18nContext";
 
@@ -27,9 +27,9 @@ export default function ChefSecret() {
   const [loading, setLoading] = useState(true);
   const [localIdx, setLocalIdx] = useState(0);
 
-  const FALLBACK_TIPS = getFallbackTips(t);
+  const fallbackTips = useMemo(() => getFallbackTips(t), [t]);
 
-  const fetchTip = async () => {
+  const fetchTip = useCallback(async () => {
     try {
       const res = await fetch("/api/tips/daily");
       const data = await res.json();
@@ -40,20 +40,27 @@ export default function ChefSecret() {
     } catch { /* fall through */ }
     // Use fallback keyed by day of year
     const day = Math.floor(Date.now() / 86_400_000);
-    setTip(FALLBACK_TIPS[day % FALLBACK_TIPS.length]);
-  };
+    setTip(fallbackTips[day % fallbackTips.length]);
+  }, [fallbackTips]);
 
   useEffect(() => {
-    fetchTip().finally(() => setLoading(false));
-  }, []);
+    let cancelled = false;
+    (async () => {
+      await fetchTip();
+      if (!cancelled) setLoading(false);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchTip]);
 
   const cycleTip = () => {
-    const nextIdx = (localIdx + 1) % FALLBACK_TIPS.length;
+    const nextIdx = (localIdx + 1) % fallbackTips.length;
     setLocalIdx(nextIdx);
-    setTip(FALLBACK_TIPS[nextIdx]);
+    setTip(fallbackTips[nextIdx]);
   };
 
-  const displayTip = tip ?? FALLBACK_TIPS[0];
+  const displayTip = tip ?? fallbackTips[0];
 
   return (
     <div

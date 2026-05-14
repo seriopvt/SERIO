@@ -52,7 +52,7 @@ export default function SignUpPage() {
       if (signInRes?.error) {
         setError(t("auth.signup.errorSigninFailed"));
       } else {
-        router.push("/home");
+        router.push("/api/auth/post-login");
       }
     } catch {
       setIsLoading(false);
@@ -61,7 +61,7 @@ export default function SignUpPage() {
   }
 
   async function handleGoogleSignUp() {
-    await signIn("google", { callbackUrl: "/home" });
+    await signIn("google", { callbackUrl: "/api/auth/post-login" });
   }
 
   return (

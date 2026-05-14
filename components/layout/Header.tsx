@@ -33,15 +33,15 @@ export default function Header({ timeOfDay, name, hasApiKey }: HeaderProps) {
             href="/home/account" 
             className="
               flex items-center gap-1.5 px-3.5 py-1.5 
-              bg-amber-50 dark:bg-amber-900/30 
-              text-amber-700 dark:text-amber-400 
+              bg-[color:var(--color-brand-primary-light)] dark:bg-amber-900/30
+              text-[color:var(--color-brand-primary)] dark:text-amber-400 
               text-xs font-semibold 
-              rounded-full border border-amber-200 dark:border-amber-800/50 
-              shadow-sm hover:shadow hover:bg-amber-100 dark:hover:bg-amber-900/50 
+              rounded-full border border-[color:var(--color-neutral-200)] dark:border-amber-800/50
+              shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] hover:bg-[color:var(--color-neutral-50)] dark:hover:bg-amber-900/50 
               transition-all shrink-0 animate-in fade-in slide-in-from-top-2
             "
           >
-            <AlertCircle size={14} className="text-amber-600 dark:text-amber-500" />
+            <AlertCircle size={14} className="text-[color:var(--color-brand-primary)] dark:text-amber-500" />
             {t("header.missingKey")}
           </Link>
         </div>
@@ -57,12 +57,12 @@ export default function Header({ timeOfDay, name, hasApiKey }: HeaderProps) {
       </div>
 
       <div className="flex items-center gap-3">
-        <div className="flex bg-[var(--color-neutral-100)] dark:bg-[var(--color-neutral-800)] p-1 rounded-full items-center">
+        <div className="flex bg-[var(--color-surface-card)] border border-[var(--color-neutral-200)] dark:border-[var(--color-neutral-700)] p-1 rounded-full items-center shadow-[var(--shadow-xs)]">
           <button
             onClick={() => setLocale("en")}
             className={`
               px-3 py-1 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer
-              ${locale === "en" ? "bg-white dark:bg-[var(--color-neutral-700)] text-[var(--color-neutral-900)] shadow-sm" : "text-[var(--color-neutral-500)] hover:text-[var(--color-neutral-900)]"}
+              ${locale === "en" ? "bg-[var(--color-brand-primary-light)] text-[var(--color-brand-primary)]" : "text-[var(--color-neutral-500)] hover:text-[var(--color-neutral-900)]"}
             `}
           >
             {t("lang.en")}
@@ -71,7 +71,7 @@ export default function Header({ timeOfDay, name, hasApiKey }: HeaderProps) {
             onClick={() => setLocale("am")}
             className={`
               px-3 py-1 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer
-              ${locale === "am" ? "bg-white dark:bg-[var(--color-neutral-700)] text-[var(--color-neutral-900)] shadow-sm" : "text-[var(--color-neutral-500)] hover:text-[var(--color-neutral-900)]"}
+              ${locale === "am" ? "bg-[var(--color-brand-primary-light)] text-[var(--color-brand-primary)]" : "text-[var(--color-neutral-500)] hover:text-[var(--color-neutral-900)]"}
             `}
           >
             {t("lang.am")}

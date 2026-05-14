@@ -1,6 +1,8 @@
 import Google from "next-auth/providers/google"
 import Credentials from "next-auth/providers/credentials"
 import type { NextAuthConfig } from "next-auth"
+import type { Session, User as NextAuthUser } from "next-auth"
+import type { JWT } from "next-auth/jwt"
 
 // This file contains the auth configuration that is safe to use in Edge Runtime
 // (middleware). It does NOT import Prisma or any Node.js-only modules.
@@ -26,10 +28,11 @@ export const authConfig = {
 
   session: {
     strategy: "jwt" as const,
+    maxAge: 30 * 24 * 60 * 60,
   },
 
   callbacks: {
-    async session({ session, token }: any) {
+    async session({ session, token }: { session: Session & { user?: { id?: string; name?: string | null } }; token: JWT }) {
       if (token.sub && session.user) {
         session.user.id = token.sub;
       }
@@ -38,7 +41,7 @@ export const authConfig = {
       }
       return session;
     },
-    async jwt({ token, user }: any) {
+    async jwt({ token, user }: { token: JWT; user?: NextAuthUser | null }) {
       if (user) {
         token.sub = user.id;
         token.name = user.name;

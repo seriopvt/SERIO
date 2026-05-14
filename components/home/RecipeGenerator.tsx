@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Card, Badge, Button } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/I18nContext";
+import FeedbackWidget from "@/components/feedback/FeedbackWidget";
 
 // ── Types (mirrors lib/gemini.ts) ─────────────────────────────────────
 
@@ -502,6 +503,14 @@ export default function RecipeGenerator() {
                 )}
               </Button>
             )}
+          </div>
+
+          <div className="mt-4 flex justify-end">
+            <FeedbackWidget
+              context="RECIPE_GENERATION"
+              metadata={{ recipeId: recipe.id ?? null }}
+              buttonVariant="ghost"
+            />
           </div>
         </Card>
       )}

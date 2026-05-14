@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { Locale, getTranslation } from "./translations";
 import { useRouter } from "next/navigation";
 import { startTransition } from "react";
@@ -15,15 +15,20 @@ const I18nContext = createContext<I18nContextType | undefined>(undefined);
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
+  // Keep server/client initial render consistent to avoid hydration mismatches.
   const [locale, setLocaleState] = useState<Locale>("en");
 
-  // Load from cookie on mount
+  // After mount, sync locale from cookie (client-only).
   useEffect(() => {
     const match = document.cookie.match(/(^| )NEXT_LOCALE=([^;]+)/);
-    if (match && (match[2] === "en" || match[2] === "am")) {
-      setLocaleState(match[2] as Locale);
+    const next =
+      match && (match[2] === "en" || match[2] === "am") ? (match[2] as Locale) : "en";
+
+    if (next !== locale) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLocaleState(next);
     }
-  }, []);
+  }, [locale]);
 
   const setLocale = useCallback((loc: Locale) => {
     setLocaleState(loc);

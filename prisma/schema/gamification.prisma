@@ -14,7 +14,7 @@ model ActivityLog {
   id        String   @id @default(cuid())
   userId    String   @map("user_id")
   date      DateTime @map("date") @db.Date // stored as date only
-  action    String   @db.VarChar(50)       // "search" | "generate" | "save"
+  action    String   @db.VarChar(50) // "search" | "generate" | "save"
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
