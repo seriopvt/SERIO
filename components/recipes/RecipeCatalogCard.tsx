@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Clock, Flame, Leaf, Bookmark, BookmarkCheck, Loader2, Users, ArrowRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n/I18nContext";
+import { formatAllergenList } from "@/lib/allergy";
 
 export interface RecipeCatalogCardProps {
   id: number;
@@ -22,6 +23,7 @@ export interface RecipeCatalogCardProps {
   onSave?: (id: number) => void;
   onUnsave?: (id: number) => void;
   saveLoading?: boolean;
+  allergyMatches?: string[];
 }
 
 const SPICE_CONFIG: Record<string, { labelKey: string; color: string; bg: string; flames: number }> = {
@@ -66,6 +68,7 @@ export default function RecipeCatalogCard({
   onSave,
   onUnsave,
   saveLoading = false,
+  allergyMatches,
 }: RecipeCatalogCardProps) {
   const { t } = useI18n();
   const spice = SPICE_CONFIG[spiceLevel] ?? SPICE_CONFIG.medium;
@@ -173,6 +176,22 @@ export default function RecipeCatalogCard({
           >
             {name}
           </h3>
+
+          {allergyMatches && allergyMatches.length > 0 && (
+            <div className="mb-3">
+              <span
+                className="
+                  inline-flex items-center gap-1.5
+                  px-2.5 py-1 rounded-full
+                  text-[11px] font-semibold
+                  bg-[var(--color-error)]/10 text-[var(--color-error)]
+                  border border-[var(--color-error)]/20
+                "
+              >
+                {t("allergy.mayTrigger", { items: formatAllergenList(allergyMatches, t) })}
+              </span>
+            </div>
+          )}
 
           {/* Ingredient chips */}
           {ingredients.length > 0 && (

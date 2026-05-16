@@ -15,16 +15,8 @@ const ThemeContext = createContext<ThemeContextValue>({
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>(() => {
-    try {
-      const stored = localStorage.getItem("serio-theme") as Theme | null;
-      if (stored === "light" || stored === "dark") return stored;
-      // Default to light on first load (until the user explicitly switches).
-      return "light";
-    } catch {
-      return "light";
-    }
-  });
+  // Keep server/client initial render consistent to avoid hydration mismatches.
+  const [theme, setTheme] = useState<Theme>("light");
 
   function applyTheme(t: Theme) {
     const root = document.documentElement;
@@ -37,6 +29,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     applyTheme(theme);
+  }, [theme]);
+
+  // After mount, sync from localStorage (client-only).
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("serio-theme") as Theme | null;
+      const next: Theme = stored === "dark" ? "dark" : "light";
+      if (next !== theme) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setTheme(next);
+      }
+    } catch {
+      // ignore
+    }
   }, [theme]);
 
   function toggleTheme() {

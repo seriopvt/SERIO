@@ -46,6 +46,7 @@ export async function POST(req: NextRequest) {
   // ── Auth ─────────────────────────────────────────────────────────────
   const session = await auth();
   const sessionUserId = session?.user?.id ?? null;
+  let allergyIngredients: string[] = [];
 
   // ── Resolve user's Gemini API key ────────────────────────────────────
   // Priority: user's own DB key → server env key
@@ -55,10 +56,17 @@ export async function POST(req: NextRequest) {
     try {
       const userRecord = await db.user.findUnique({
         where: { id: session.user.id },
-        select: { geminiApiKey: true },
+        select: { geminiApiKey: true, allergyIngredients: true },
       });
       if (userRecord?.geminiApiKey) {
         resolvedApiKey = decrypt(userRecord.geminiApiKey);
+      }
+      if (Array.isArray(userRecord?.allergyIngredients)) {
+        allergyIngredients = userRecord.allergyIngredients
+          .filter((v): v is string => typeof v === "string")
+          .map((v) => v.trim())
+          .filter(Boolean)
+          .slice(0, 50);
       }
     } catch {
       // If decryption fails, fall through to env key
@@ -184,6 +192,7 @@ export async function POST(req: NextRequest) {
           id: bestMatch.recipe.id,
           ...cachedData,
           hitType: "similarity_cache",
+          ...(allergyIngredients.length > 0 ? { allergyWarnings: { avoided: allergyIngredients } } : {}),
         },
         { status: 200 }
       );
@@ -195,9 +204,13 @@ export async function POST(req: NextRequest) {
   // ── 2. Generate via Gemini (with user's key) ─────────────────────────
   let generatedRecipe: GeneratedRecipe;
   const rawIngredients = (ingredients as string[]).map((s) => s.trim()).filter(Boolean);
+  const preferencesWithAllergies: RecipePreferences = {
+    ...(preferences ?? {}),
+    ...(allergyIngredients.length > 0 ? { avoidIngredients: allergyIngredients } : {}),
+  };
 
   try {
-    generatedRecipe = await generateWithGemini(rawIngredients, preferences ?? {}, resolvedApiKey);
+    generatedRecipe = await generateWithGemini(rawIngredients, preferencesWithAllergies, resolvedApiKey);
   } catch (geminiErr) {
     const errorMsg = geminiErr instanceof Error ? geminiErr.message : String(geminiErr);
 
@@ -226,7 +239,7 @@ export async function POST(req: NextRequest) {
     console.warn("[/api/recipes/generate] Gemini failed. Trying OpenRouter fallback...", errorMsg);
 
     try {
-      generatedRecipe = await generateWithOpenRouter(rawIngredients, preferences ?? {}) as unknown as GeneratedRecipe;
+      generatedRecipe = await generateWithOpenRouter(rawIngredients, preferencesWithAllergies ?? {}) as unknown as GeneratedRecipe;
     } catch (openRouterErr) {
       const finalMsg =
         openRouterErr instanceof Error ? openRouterErr.message : "AI generation failed";
@@ -319,6 +332,7 @@ export async function POST(req: NextRequest) {
       {
         id: savedInDb.id,
         ...generatedRecipe,
+        ...(allergyIngredients.length > 0 ? { allergyWarnings: { avoided: allergyIngredients } } : {}),
       },
       { status: 200 }
     );
@@ -335,6 +349,12 @@ export async function POST(req: NextRequest) {
       metadata: { usedCache: false, cached: false },
     });
 
-    return NextResponse.json(generatedRecipe, { status: 200 });
+    return NextResponse.json(
+      {
+        ...generatedRecipe,
+        ...(allergyIngredients.length > 0 ? { allergyWarnings: { avoided: allergyIngredients } } : {}),
+      },
+      { status: 200 }
+    );
   }
 }

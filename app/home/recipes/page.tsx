@@ -7,6 +7,7 @@ import RecipeCatalogCard, { RecipeCatalogCardProps } from "@/components/recipes/
 import FilterBar from "@/components/recipes/FilterBar";
 import { BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n/I18nContext";
+import Link from "next/link";
 
 const SKELETON_GRADIENTS = [
   ["rgba(249, 115, 22, 0.1)", "rgba(245, 158, 11, 0.1)"],
@@ -44,6 +45,25 @@ function RecipeGrid() {
   const [error, setError] = React.useState<string | null>(null);
   const [savedIds, setSavedIds] = React.useState<Set<number>>(new Set());
   const [loadingIds, setLoadingIds] = React.useState<Set<number>>(new Set());
+  const [allergyTerms, setAllergyTerms] = React.useState<string[]>([]);
+
+  React.useEffect(() => {
+    fetch("/api/user/preferences")
+      .then(async (res) => {
+        if (res.status === 401) return null;
+        return (await res.json()) as { allergyIngredients?: unknown };
+      })
+      .then((prefs) => {
+        if (!prefs) return;
+        const list = Array.isArray(prefs.allergyIngredients)
+          ? prefs.allergyIngredients.filter((v): v is string => typeof v === "string").map((v) => v.trim()).filter(Boolean)
+          : [];
+        setAllergyTerms(list);
+      })
+      .catch(() => {
+        // ignore
+      });
+  }, []);
 
   React.useEffect(() => {
     setLoading(true);
@@ -144,16 +164,26 @@ function RecipeGrid() {
         })}
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {data.results.map((recipe) => (
-          <RecipeCatalogCard
-            key={recipe.id}
-            {...recipe}
-            isSaved={savedIds.has(recipe.id)}
-            onSave={handleSave}
-            onUnsave={handleUnsave}
-            saveLoading={loadingIds.has(recipe.id)}
-          />
-        ))}
+        {data.results.map((recipe) => {
+          const matches =
+            allergyTerms.length === 0
+              ? []
+              : allergyTerms.filter((term) =>
+                  recipe.ingredients.some((ing) => ing.toLowerCase().includes(term.toLowerCase()))
+                );
+
+          return (
+            <RecipeCatalogCard
+              key={recipe.id}
+              {...recipe}
+              isSaved={savedIds.has(recipe.id)}
+              onSave={handleSave}
+              onUnsave={handleUnsave}
+              saveLoading={loadingIds.has(recipe.id)}
+              allergyMatches={matches}
+            />
+          );
+        })}
       </div>
 
       {/* Pagination */}
@@ -213,10 +243,62 @@ export default function RecipesCatalogPage() {
         <FilterBar />
       </Suspense>
 
+      {/* Allergy profile CTA */}
+      <Suspense>
+        <AllergyProfileCta />
+      </Suspense>
+
       {/* Grid — needs Suspense for useSearchParams */}
       <Suspense>
         <RecipeGrid />
       </Suspense>
+    </div>
+  );
+}
+
+function AllergyProfileCta() {
+  const { t } = useI18n();
+  const [show, setShow] = React.useState(false);
+
+  React.useEffect(() => {
+    fetch("/api/user/preferences")
+      .then(async (res) => {
+        if (res.status === 401) return null;
+        return (await res.json()) as { allergyIngredients?: unknown };
+      })
+      .then((prefs) => {
+        if (!prefs) return;
+        const list = Array.isArray(prefs.allergyIngredients)
+          ? prefs.allergyIngredients.filter((v): v is string => typeof v === "string").map((v) => v.trim()).filter(Boolean)
+          : [];
+        if (list.length === 0) setShow(true);
+      })
+      .catch(() => {
+        // ignore
+      });
+  }, []);
+
+  if (!show) return null;
+
+  return (
+    <div className="mt-5 mb-8 flex items-center justify-between gap-3 px-5 py-4 rounded-[var(--radius-xl)] bg-[var(--color-brand-primary-light)] border border-[var(--color-neutral-100)]">
+      <div className="text-[var(--text-base)] font-semibold text-[var(--color-neutral-700)]">
+        {t("account.allergy.subtitle")}
+      </div>
+      <Link
+        href="/home/account#allergy-profile"
+        className="
+          inline-flex items-center justify-center
+          px-4 py-2 rounded-full
+          bg-[var(--color-brand-primary)] text-white
+          font-semibold text-[var(--text-sm)]
+          hover:bg-[var(--color-brand-primary-hover)]
+          transition-colors shadow-[var(--shadow-brand)]
+          flex-shrink-0
+        "
+      >
+        {t("allergy.cta.createProfile")}
+      </Link>
     </div>
   );
 }
