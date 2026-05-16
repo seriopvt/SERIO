@@ -116,10 +116,10 @@
    ==================================================== */
 .dark {
   /* Brand (same primary, slightly more vivid on dark bg) */
-  --color-brand-primary:       #ff8f73;
-  --color-brand-primary-hover: #ff734f;
+  --color-brand-primary:       #ff6f44;
+  --color-brand-primary-hover: #ff5a2f;
   --color-brand-primary-light: #241f1c;   /* surface-container-high as highlight */
-  --color-brand-primary-shadow: rgba(255,143,115,0.12);
+  --color-brand-primary-shadow: rgba(255,111,68,0.14);
 
   /* Neutral palette re-mapped to dark spice tones */
   --color-neutral-900: #fffbff;   /* on-surface */
