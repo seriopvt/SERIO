@@ -57,10 +57,10 @@ export default function AdminTopBar() {
           className="
             inline-flex items-center gap-2
             px-3.5 py-2 rounded-[var(--radius-xl)]
-            bg-[var(--color-neutral-900)] text-white
-            hover:bg-black/90
+            bg-[var(--color-brand-primary)] text-white
+            hover:bg-[var(--color-brand-primary-hover)]
             transition-colors duration-[var(--transition-base)]
-            shadow-[var(--shadow-sm)]
+            shadow-[var(--shadow-brand)]
           "
         >
           <LogOut size={16} />
@@ -72,4 +72,3 @@ export default function AdminTopBar() {
     </div>
   );
 }
-

@@ -58,8 +58,9 @@ export default function ThemeToggle() {
     <button
       ref={trackRef}
       onClick={toggleTheme}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      suppressHydrationWarning
+      aria-label="Toggle theme"
+      title="Toggle theme"
       style={{
         backgroundColor: isDark ? "#2a2522" : "rgba(232,101,44,0.13)",
       }}
@@ -121,7 +122,7 @@ export default function ThemeToggle() {
           className="absolute inset-0 w-full h-full p-[5px]"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#ff8f73"
+          stroke="var(--color-brand-primary)"
           strokeWidth="2.5"
           strokeLinecap="round"
           strokeLinejoin="round"
