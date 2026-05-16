@@ -34,12 +34,14 @@ export const translations: Record<Locale, Record<string, string>> = {
     "sidebar.account": "Account",
     "sidebar.apiKeyCta": "Add your Gemini API key — click to set up",
     "sidebar.actionRequired": "Action required",
+    "sidebar.collapse": "Collapse sidebar",
+    "sidebar.expand": "Expand sidebar",
 
     // Feedback (recipe-specific)
     "feedback.recipe.title": "Recipe feedback",
     "feedback.recipe.subtitle": "Help us improve this recipe page.",
     "feedback.recipe.body": "Share what worked, what didn’t, or what you’d change next time.",
-
+    
     // Admin
     "admin.title": "Admin",
     "admin.subtitle": "Monitor usage, feedback, and system health.",
@@ -394,10 +396,38 @@ export const translations: Record<Locale, Record<string, string>> = {
     "header.missingKey": "የGemini API ቁልፍ አልተገኘም",
     "sidebar.promember": "ፕሮ አባል (Pro)",
     "sidebar.setupneeded": "ማስተካከያ ያስፈልጋል",
-    "sidebar.ethiopiankitchen": "የኢትዮጵያ ወጥ ቤት",
+    "sidebar.ethiopiankitchen": "የኢትዮጵያ ኩሽና",
     "sidebar.account": "አካውንት",
     "sidebar.apiKeyCta": "የGemini API ቁልፍዎን ያስገቡ — ለማስተካከል ይጫኑ",
     "sidebar.actionRequired": "እርምጃ ያስፈልጋል",
+    "sidebar.collapse": "ሳይድባርን ይዝጉ",
+    "sidebar.expand": "ሳይድባርን ይክፈቱ",
+
+    // Feedback (recipe-specific)
+    "feedback.recipe.title": "የምግብ አዘገጃጀት አስተያየት",
+    "feedback.recipe.subtitle": "ይህንን የምግብ አዘገጃጀት ገጽ እንድናሻሽል ያግዙን።",
+    "feedback.recipe.body": "ምን እንደተሳካ፣ ምን እንዳልተሳካ ወይም በሚቀጥለው ጊዜ ምን እንደሚለውጡ ያጋሩ።",
+
+    // Admin
+    "admin.title": "አስተዳዳሪ",
+    "admin.subtitle": "አጠቃቀምን፣ አስተያየቶችን እና የስርዓት ጤንነትን ይከታተሉ።",
+    "admin.logout": "ውጣ",
+    "admin.badge": "የአስተዳዳሪ ዳሽቦርድ",
+    "admin.heroTitle": "የአጠቃቀም እና የአስተያየት አጠቃላይ እይታ",
+    "admin.heroSubtitle": "ለአሁኑ የUTC ቀን የቀጥታ ስታቲስቲክስ።",
+    "admin.utcLabel": "UTC",
+    "admin.stats.dau": "ዕለታዊ ንቁ ተጠቃሚዎች",
+    "admin.stats.signedIn": "በአሁኑ ጊዜ የገቡ",
+    "admin.stats.generated": "የተፈጠሩ የምግብ አዘገጃጀቶች (ዛሬ)",
+    "admin.stats.feedback": "አስተያየት (ዛሬ)",
+    "admin.stats.signups": "ምዝገባዎች (ዛሬ)",
+    "admin.stats.failedLogins": "ያልተሳኩ መግቢያዎች (ዛሬ)",
+    "admin.stats.failedSignups": "ያልተሳኩ ምዝገባዎች (ዛሬ)",
+    "admin.feedback.latest": "የቅርብ ጊዜ አስተያየቶች",
+    "admin.feedback.showing": "{count} በማሳየት ላይ",
+    "admin.feedback.empty": "እስካሁን ምንም አስተያየት የለም።",
+    "admin.feedback.rating": "ደረጃ፦ {rating}/5",
+    "admin.feedback.unknownUser": "የማይታወቅ ተጠቃሚ",
 
     // Landing
     "landing.nav.features": "ባህሪያት",
