@@ -12,6 +12,7 @@ import {
   ChefHat,
 } from "lucide-react";
 import { Avatar } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/I18nContext";
 
 interface SidebarItemProps {
   icon: React.ReactNode;
@@ -68,8 +69,9 @@ export default function Sidebar({
   userEmail = "",
   hasApiKey = true,
 }: SidebarProps) {
-  const initials = userName ? getInitials(userName) : "??";
-  const displayName = userName ? getDisplayName(userName) : userEmail || "User";
+  const { t } = useI18n();
+  const initials = userName ? getInitials(userName) : t("common.unknownInitials");
+  const displayName = userName ? getDisplayName(userName) : userEmail || t("common.user");
   const pathname = usePathname();
   const accountActive = pathname.startsWith("/home/account");
   const showDot = !hasApiKey;
@@ -93,10 +95,10 @@ export default function Sidebar({
           </div>
           <div>
             <h1 className="text-[var(--text-base)] font-bold text-[var(--color-neutral-900)] leading-none">
-              SERIO
+              {t("common.appName")}
             </h1>
             <p className="text-[10px] text-[var(--color-neutral-600)] tracking-wider uppercase">
-              Ethiopian Kitchen
+              {t("sidebar.ethiopiankitchen")}
             </p>
           </div>
         </Link>
@@ -105,18 +107,18 @@ export default function Sidebar({
         <nav className="flex flex-col gap-1">
           <SidebarItem
             icon={<LayoutDashboard size={18} />}
-            label="Dashboard"
+            label={t("nav.dashboard")}
             href="/home"
             exact
           />
           <SidebarItem
             icon={<UtensilsCrossed size={18} />}
-            label="Recipes"
+            label={t("nav.recipes")}
             href="/home/recipes"
           />
           <SidebarItem
             icon={<BookOpen size={18} />}
-            label="My Cookbook"
+            label={t("nav.cookbook")}
             href="/home/cookbook"
           />
         </nav>
@@ -139,7 +141,7 @@ export default function Sidebar({
               {displayName}
             </p>
             <p className="text-[var(--text-xs)] text-[var(--color-neutral-500)]">
-              {hasApiKey ? "Pro Member" : "Setup needed"}
+              {hasApiKey ? t("sidebar.promember") : t("sidebar.setupneeded")}
             </p>
           </div>
           <ChevronDown size={13} className="text-[var(--color-neutral-500)] shrink-0" />
@@ -148,7 +150,7 @@ export default function Sidebar({
         {/* Account icon button — with notification dot if no API key */}
         <Link
           href="/home/account"
-          title={showDot ? "Add your Gemini API key — click to set up" : "Account"}
+          title={showDot ? t("sidebar.apiKeyCta") : t("sidebar.account")}
           className={`
             relative w-9 h-9 flex-shrink-0 flex items-center justify-center
             rounded-[var(--radius-xl)]
@@ -165,7 +167,7 @@ export default function Sidebar({
           {showDot && (
             <span
               className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-red-500 border-2 border-[var(--color-surface-card)] animate-pulse"
-              aria-label="Action required"
+              aria-label={t("sidebar.actionRequired")}
             />
           )}
         </Link>

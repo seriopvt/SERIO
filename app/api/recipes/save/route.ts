@@ -40,9 +40,9 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true }, { status: 200 });
-  } catch (err: any) {
+  } catch (err: unknown) {
     // Prisma unique constraint error code is P2002 (meaning they already saved it)
-    if (err.code === "P2002") {
+    if ((err as { code?: string }).code === "P2002") {
       return NextResponse.json(
         { error: "Recipe is already in your cookbook" },
         { status: 409 }

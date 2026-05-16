@@ -22,7 +22,7 @@ export async function DELETE() {
     });
 
     return NextResponse.json({ success: true, message: "Account deleted successfully" });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to delete account:", error);
     return NextResponse.json(
       { error: "Failed to delete account" },

@@ -6,6 +6,7 @@ import {
   ChefSecret,
   CookingStreak,
 } from "@/components/home";
+import FeedbackWidget from "@/components/feedback/FeedbackWidget";
 
 export default function HomePage() {
   return (
@@ -22,6 +23,9 @@ export default function HomePage() {
         <QuickRecs />
         <ChefSecret />
         <CookingStreak />
+        <div className="flex justify-center">
+          <FeedbackWidget context="HOME" />
+        </div>
       </div>
     </div>
   );

@@ -1,13 +1,51 @@
 import { NextRequest, NextResponse } from "next/server";
-import { generateEthiopianRecipe as generateWithGemini, RecipePreferences } from "@/lib/gemini";
+import { generateEthiopianRecipe as generateWithGemini, GeneratedRecipe, RecipePreferences } from "@/lib/gemini";
 import { generateEthiopianRecipe as generateWithOpenRouter } from "@/lib/openrouter";
 import { db } from "@/lib/prisma";
 import { auth } from "@/lib/auth";
 import { decrypt } from "@/lib/encryption";
+import { Prisma } from "@prisma/client";
+
+async function logUsageEvent(params: {
+  userId: string | null;
+  eventType: string;
+  success: boolean;
+  metadata?: Record<string, unknown>;
+}) {
+  try {
+    await db.usageEvent.create({
+      data: {
+        userId: params.userId,
+        eventType: params.eventType.slice(0, 80),
+        success: params.success,
+        metadata: (params.metadata ?? undefined) as Prisma.InputJsonValue,
+      },
+    });
+  } catch (err) {
+    console.error("[/api/recipes/generate] UsageEvent logging failed:", err);
+  }
+}
+
+async function logGenerateActivity(userId: string) {
+  try {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    await db.activityLog.create({
+      data: {
+        userId,
+        date: today,
+        action: "generate",
+      },
+    });
+  } catch (err) {
+    console.error("[/api/recipes/generate] ActivityLog logging failed:", err);
+  }
+}
 
 export async function POST(req: NextRequest) {
   // ── Auth ─────────────────────────────────────────────────────────────
   const session = await auth();
+  const sessionUserId = session?.user?.id ?? null;
 
   // ── Resolve user's Gemini API key ────────────────────────────────────
   // Priority: user's own DB key → server env key
@@ -28,12 +66,18 @@ export async function POST(req: NextRequest) {
   }
 
   // Fall back to env key if user hasn't set one
-  if (!resolvedApiKey) {
-    resolvedApiKey = process.env.GEMINI_API_KEY;
-  }
+  // if (!resolvedApiKey) {
+  //   resolvedApiKey = process.env.GEMINI_API_KEY;
+  // }
 
   // If there's genuinely no key anywhere, return a friendly error
   if (!resolvedApiKey) {
+    await logUsageEvent({
+      userId: sessionUserId,
+      eventType: "recipe_generate_failed",
+      success: false,
+      metadata: { reason: "no_api_key" },
+    });
     return NextResponse.json(
       {
         error: "no_api_key",
@@ -91,29 +135,54 @@ export async function POST(req: NextRequest) {
     });
 
     const matchedRecipes = candidates
-      .map((r: any) => {
-        const dbIngs = (r.ingredients as string[]) || [];
+      .map((r) => {
+        const dbIngs = r.ingredients || [];
         const intersection = cleanIngredients.filter((i) => dbIngs.includes(i));
         const union = new Set([...cleanIngredients, ...dbIngs]);
         const similarity = intersection.length / union.size;
-        return { ...r, similarity };
+        return { recipe: r, similarity };
       })
       .filter((r) => r.similarity >= 0.5)
       .sort((a, b) => b.similarity - a.similarity);
 
-    const bestMatch = matchedRecipes.find((r) => {
-      const data = r.recipeData as any;
+    const bestMatch = matchedRecipes.find(({ recipe }) => {
+      const data = recipe.recipeData as unknown as { isVegan?: boolean; spiceLevel?: string };
       if (preferences?.vegan && !data.isVegan) return false;
-      if (preferences?.spicy && !["hot", "extra-hot"].includes(data.spiceLevel)) return false;
+      if (
+        preferences?.spicy &&
+        !(typeof data.spiceLevel === "string" && ["hot", "extra-hot"].includes(data.spiceLevel))
+      ) {
+        return false;
+      }
       return true;
     });
 
     if (bestMatch) {
-      console.log(`[/api/recipes/generate] Cache Hit (Similarity: ${Math.round(bestMatch.similarity * 100)}%)`);
+      console.log(
+        `[/api/recipes/generate] Cache Hit (Similarity: ${Math.round(bestMatch.similarity * 100)}%)`
+      );
+
+      const cachedData =
+        bestMatch.recipe.recipeData &&
+        typeof bestMatch.recipe.recipeData === "object" &&
+        !Array.isArray(bestMatch.recipe.recipeData)
+          ? (bestMatch.recipe.recipeData as Record<string, unknown>)
+          : {};
+
+      if (sessionUserId) {
+        await logGenerateActivity(sessionUserId);
+      }
+      await logUsageEvent({
+        userId: sessionUserId,
+        eventType: "recipe_generate_success",
+        success: true,
+        metadata: { usedCache: true, hitType: "similarity_cache" },
+      });
+
       return NextResponse.json(
         {
-          id: bestMatch.id,
-          ...(bestMatch.recipeData as any),
+          id: bestMatch.recipe.id,
+          ...cachedData,
           hitType: "similarity_cache",
         },
         { status: 200 }
@@ -124,7 +193,7 @@ export async function POST(req: NextRequest) {
   }
 
   // ── 2. Generate via Gemini (with user's key) ─────────────────────────
-  let generatedRecipe;
+  let generatedRecipe: GeneratedRecipe;
   const rawIngredients = (ingredients as string[]).map((s) => s.trim()).filter(Boolean);
 
   try {
@@ -138,6 +207,12 @@ export async function POST(req: NextRequest) {
       errorMsg.includes("400") ||
       errorMsg.includes("401")
     ) {
+      await logUsageEvent({
+        userId: sessionUserId,
+        eventType: "recipe_generate_failed",
+        success: false,
+        metadata: { reason: "invalid_api_key", provider: "gemini" },
+      });
       return NextResponse.json(
         {
           error: "invalid_api_key",
@@ -151,18 +226,31 @@ export async function POST(req: NextRequest) {
     console.warn("[/api/recipes/generate] Gemini failed. Trying OpenRouter fallback...", errorMsg);
 
     try {
-      generatedRecipe = await generateWithOpenRouter(rawIngredients, preferences ?? {});
+      generatedRecipe = await generateWithOpenRouter(rawIngredients, preferences ?? {}) as unknown as GeneratedRecipe;
     } catch (openRouterErr) {
       const finalMsg =
         openRouterErr instanceof Error ? openRouterErr.message : "AI generation failed";
       console.error("[/api/recipes/generate] OpenRouter fallback also failed:", finalMsg);
 
       if (finalMsg.includes("429") || finalMsg.includes("quota")) {
+        await logUsageEvent({
+          userId: sessionUserId,
+          eventType: "recipe_generate_failed",
+          success: false,
+          metadata: { reason: "rate_limited", provider: "openrouter" },
+        });
         return NextResponse.json(
           { error: "Our chef is a bit busy! Please try again in a few seconds." },
           { status: 429 }
         );
       }
+
+      await logUsageEvent({
+        userId: sessionUserId,
+        eventType: "recipe_generate_failed",
+        success: false,
+        metadata: { reason: "generation_failed", provider: "openrouter" },
+      });
       return NextResponse.json(
         { error: "Failed to generate recipe. Please try again." },
         { status: 500 }
@@ -176,7 +264,9 @@ export async function POST(req: NextRequest) {
       data: {
         name: generatedRecipe.title,
         ingredients: cleanIngredients,
-        recipeData: generatedRecipe as any,
+        recipeData: generatedRecipe as unknown as Prisma.InputJsonValue,
+        nutritionalFacts: generatedRecipe.nutritionalFacts as unknown as Prisma.InputJsonValue,
+        generatedBy: session?.user?.id ?? null,
         difficulty:
           generatedRecipe.time > 60 ? "Hard" : generatedRecipe.time > 30 ? "Medium" : "Easy",
         prepTime: `${Math.round(generatedRecipe.time * 0.3)}m`,
@@ -184,6 +274,46 @@ export async function POST(req: NextRequest) {
         servings: generatedRecipe.servings.toString(),
       },
     });
+
+    if (sessionUserId) {
+      await logGenerateActivity(sessionUserId);
+    }
+
+    await logUsageEvent({
+      userId: sessionUserId,
+      eventType: "recipe_generate_success",
+      success: true,
+      metadata: { recipeId: savedInDb.id, usedCache: false, cached: true },
+    });
+
+    // ── 4. Save Amharic translation to RecipeAm ────────────────────────
+    const am = generatedRecipe.amharicVersion;
+    try {
+      await db.recipeAm.upsert({
+        where:  { recipeId: savedInDb.id },
+        create: {
+          recipeId:        savedInDb.id,
+          name:            am.title,
+          recipeData:      am as unknown as Prisma.InputJsonValue,
+          ingredients:     cleanIngredients,
+          generatedBy:     session?.user?.id ?? null,
+          difficulty:
+            am.time > 60 ? "Hard" : am.time > 30 ? "Medium" : "Easy",
+          prepTime:        `${Math.round(am.time * 0.3)}m`,
+          cookTime:        `${Math.round(am.time * 0.7)}m`,
+          servings:        am.servings.toString(),
+          nutritionalFacts: am.nutritionalFacts as unknown as Prisma.InputJsonValue,
+        },
+        update: {
+          name:            am.title,
+          recipeData:      am as unknown as Prisma.InputJsonValue,
+          nutritionalFacts: am.nutritionalFacts as unknown as Prisma.InputJsonValue,
+        },
+      });
+    } catch (amErr) {
+      console.error("[/api/recipes/generate] Failed to save Amharic translation:", amErr);
+      // Non-fatal — the English recipe is already saved
+    }
 
     return NextResponse.json(
       {
@@ -194,6 +324,17 @@ export async function POST(req: NextRequest) {
     );
   } catch (dbErr) {
     console.error("[/api/recipes/generate] Failed to cache generated recipe:", dbErr);
+
+    if (sessionUserId) {
+      await logGenerateActivity(sessionUserId);
+    }
+    await logUsageEvent({
+      userId: sessionUserId,
+      eventType: "recipe_generate_success",
+      success: true,
+      metadata: { usedCache: false, cached: false },
+    });
+
     return NextResponse.json(generatedRecipe, { status: 200 });
   }
 }

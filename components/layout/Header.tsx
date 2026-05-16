@@ -5,14 +5,17 @@ import { Bell, Plus, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import Link from "next/link";
+import { useI18n } from "@/lib/i18n/I18nContext";
 
 interface HeaderProps {
-  greeting: string;
-  subtitle: string;
+  timeOfDay: "Morning" | "Afternoon" | "Evening";
+  name: string;
   hasApiKey?: boolean;
 }
 
-export default function Header({ greeting, subtitle, hasApiKey }: HeaderProps) {
+export default function Header({ timeOfDay, name, hasApiKey }: HeaderProps) {
+  const { t, locale, setLocale } = useI18n();
+
   return (
     <header
       className="
@@ -30,30 +33,50 @@ export default function Header({ greeting, subtitle, hasApiKey }: HeaderProps) {
             href="/home/account" 
             className="
               flex items-center gap-1.5 px-3.5 py-1.5 
-              bg-amber-50 dark:bg-amber-900/30 
-              text-amber-700 dark:text-amber-400 
+              bg-[color:var(--color-brand-primary-light)] dark:bg-amber-900/30
+              text-[color:var(--color-brand-primary)] dark:text-amber-400 
               text-xs font-semibold 
-              rounded-full border border-amber-200 dark:border-amber-800/50 
-              shadow-sm hover:shadow hover:bg-amber-100 dark:hover:bg-amber-900/50 
+              rounded-full border border-[color:var(--color-neutral-200)] dark:border-amber-800/50
+              shadow-[var(--shadow-xs)] hover:shadow-[var(--shadow-sm)] hover:bg-[color:var(--color-neutral-50)] dark:hover:bg-amber-900/50 
               transition-all shrink-0 animate-in fade-in slide-in-from-top-2
             "
           >
-            <AlertCircle size={14} className="text-amber-600 dark:text-amber-500" />
-            Missing Gemini API Key
+            <AlertCircle size={14} className="text-[color:var(--color-brand-primary)] dark:text-amber-500" />
+            {t("header.missingKey")}
           </Link>
         </div>
       )}
 
       <div>
         <h2 className="text-[var(--text-xl)] font-bold text-[var(--color-neutral-900)]">
-          {greeting}
+          {t("header.greeting", { timeOfDay, name })}
         </h2>
         <p className="text-[var(--text-base)] text-[var(--color-brand-primary)]">
-          {subtitle}
+          {t("header.subtitle")}
         </p>
       </div>
 
       <div className="flex items-center gap-3">
+        <div className="flex bg-[var(--color-surface-card)] border border-[var(--color-neutral-200)] dark:border-[var(--color-neutral-700)] p-1 rounded-full items-center shadow-[var(--shadow-xs)]">
+          <button
+            onClick={() => setLocale("en")}
+            className={`
+              px-3 py-1 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer
+              ${locale === "en" ? "bg-[var(--color-brand-primary-light)] text-[var(--color-brand-primary)]" : "text-[var(--color-neutral-500)] hover:text-[var(--color-neutral-900)]"}
+            `}
+          >
+            {t("lang.en")}
+          </button>
+          <button
+            onClick={() => setLocale("am")}
+            className={`
+              px-3 py-1 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer
+              ${locale === "am" ? "bg-[var(--color-brand-primary-light)] text-[var(--color-brand-primary)]" : "text-[var(--color-neutral-500)] hover:text-[var(--color-neutral-900)]"}
+            `}
+          >
+            {t("lang.am")}
+          </button>
+        </div>
         <ThemeToggle />
         {/* <Button variant="icon" size="md">
           <Bell size={18} />

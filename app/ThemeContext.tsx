@@ -15,17 +15,16 @@ const ThemeContext = createContext<ThemeContextValue>({
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    const stored = localStorage.getItem("serio-theme") as Theme | null;
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const initial: Theme = stored ?? (prefersDark ? "dark" : "light");
-    setTheme(initial);
-    applyTheme(initial);
-    setMounted(true);
-  }, []);
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      const stored = localStorage.getItem("serio-theme") as Theme | null;
+      if (stored === "light" || stored === "dark") return stored;
+      // Default to light on first load (until the user explicitly switches).
+      return "light";
+    } catch {
+      return "light";
+    }
+  });
 
   function applyTheme(t: Theme) {
     const root = document.documentElement;
@@ -36,15 +35,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
   function toggleTheme() {
     const next: Theme = theme === "light" ? "dark" : "light";
     setTheme(next);
     applyTheme(next);
     localStorage.setItem("serio-theme", next);
   }
-
-  // Avoid a flash of un-themed content
-  if (!mounted) return null;
 
   return (
     <ThemeContext.Provider value={{ theme, toggleTheme }}>
