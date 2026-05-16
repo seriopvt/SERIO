@@ -35,6 +35,32 @@ export const translations: Record<Locale, Record<string, string>> = {
     "sidebar.apiKeyCta": "Add your Gemini API key — click to set up",
     "sidebar.actionRequired": "Action required",
 
+    // Feedback (recipe-specific)
+    "feedback.recipe.title": "Recipe feedback",
+    "feedback.recipe.subtitle": "Help us improve this recipe page.",
+    "feedback.recipe.body": "Share what worked, what didn’t, or what you’d change next time.",
+
+    // Admin
+    "admin.title": "Admin",
+    "admin.subtitle": "Monitor usage, feedback, and system health.",
+    "admin.logout": "Logout",
+    "admin.badge": "Admin Dashboard",
+    "admin.heroTitle": "Usage & feedback overview",
+    "admin.heroSubtitle": "Real-time stats for the current UTC day.",
+    "admin.utcLabel": "UTC",
+    "admin.stats.dau": "Daily active users",
+    "admin.stats.signedIn": "Currently signed in",
+    "admin.stats.generated": "Generated recipes (today)",
+    "admin.stats.feedback": "Feedback (today)",
+    "admin.stats.signups": "Signups (today)",
+    "admin.stats.failedLogins": "Failed logins (today)",
+    "admin.stats.failedSignups": "Failed signups (today)",
+    "admin.feedback.latest": "Latest feedback",
+    "admin.feedback.showing": "Showing {count}",
+    "admin.feedback.empty": "No feedback yet.",
+    "admin.feedback.rating": "Rating: {rating}/5",
+    "admin.feedback.unknownUser": "Unknown user",
+
     // Landing
     "landing.nav.features": "Features",
     "landing.nav.howItWorks": "How It Works",

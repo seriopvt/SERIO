@@ -5,7 +5,6 @@ import { BookOpen, Loader2 } from "lucide-react";
 import Link from "next/link";
 import RecipeCatalogCard, { RecipeCatalogCardProps } from "@/components/recipes/RecipeCatalogCard";
 import { useI18n } from "@/lib/i18n/I18nContext";
-import FeedbackWidget from "@/components/feedback/FeedbackWidget";
 
 type SavedRecipe = Omit<RecipeCatalogCardProps, "onSave" | "onUnsave" | "saveLoading" | "isSaved">;
 
@@ -55,7 +54,6 @@ export default function CookbookPage() {
             {t("cookbook.subtitle")}
           </p>
         </div>
-        <FeedbackWidget context="COOKBOOK" />
       </div>
 
       {/* Loading */}

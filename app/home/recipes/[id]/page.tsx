@@ -17,6 +17,7 @@ import {
   CheckCircle2,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/I18nContext";
+import FeedbackWidget from "@/components/feedback/FeedbackWidget";
 
 interface NutritionalFacts {
   serving_size: string;
@@ -501,6 +502,29 @@ export default function RecipeDetailPage() {
                 </li>
               ))}
             </ul>
+          </div>
+
+          {/* Recipe feedback */}
+          <div className="bg-[var(--color-surface-card)] rounded-[var(--radius-2xl)] border border-[var(--color-neutral-100)] shadow-[var(--shadow-sm)] overflow-hidden mb-6">
+            <div className="px-6 py-5 flex items-center justify-between gap-3 border-b border-[var(--color-neutral-100)]">
+              <div>
+                <h2 className="text-[var(--text-md)] font-extrabold text-[var(--color-neutral-900)]">
+                  {t("feedback.recipe.title")}
+                </h2>
+                <p className="text-[var(--text-xs)] text-[var(--color-neutral-400)]">
+                  {t("feedback.recipe.subtitle")}
+                </p>
+              </div>
+              <FeedbackWidget
+                context={`RECIPE:${recipe.id}`}
+                metadata={{ recipeId: recipe.id, recipeName: recipe.name }}
+              />
+            </div>
+            <div className="px-6 py-5">
+              <p className="text-[var(--text-sm)] text-[var(--color-neutral-600)] leading-relaxed">
+                {t("feedback.recipe.body")}
+              </p>
+            </div>
           </div>
 
           {/* Nutrition */}

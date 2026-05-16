@@ -2,9 +2,10 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui";
+import { Star } from "lucide-react";
 
 type FeedbackWidgetProps = {
-  context: "HOME" | "RECIPE_GENERATION" | "COOKBOOK";
+  context: string;
   metadata?: Record<string, unknown>;
   buttonVariant?: "primary" | "secondary" | "ghost";
 };
@@ -127,17 +128,50 @@ export default function FeedbackWidget({
                 <label className="block text-[var(--text-xs)] font-semibold text-[var(--color-neutral-600)] mb-2">
                   Rating
                 </label>
-                <select
-                  value={rating}
-                  onChange={(e) => setRating(Number(e.target.value))}
-                  className="w-full px-4 py-3 rounded-full bg-[var(--color-neutral-50)] border border-[var(--color-neutral-200)] text-[var(--text-base)] text-[var(--color-neutral-700)] focus:outline-none focus:border-[var(--color-brand-primary)] focus:ring-2 focus:ring-[var(--color-brand-primary-shadow)]"
+                <div
+                  role="radiogroup"
+                  aria-label="Rating"
+                  className="
+                    flex items-center justify-between gap-2
+                    p-2 rounded-[var(--radius-2xl)]
+                    bg-[var(--color-neutral-50)] border border-[var(--color-neutral-200)]
+                  "
                 >
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
+                  {[1, 2, 3, 4, 5].map((n) => {
+                    const active = rating >= n;
+                    return (
+                      <button
+                        key={n}
+                        type="button"
+                        role="radio"
+                        aria-checked={rating === n}
+                        onClick={() => setRating(n)}
+                        className={`
+                          flex-1 min-w-0
+                          flex items-center justify-center gap-1.5
+                          py-2 rounded-[var(--radius-xl)]
+                          border transition-all duration-[var(--transition-base)]
+                          cursor-pointer
+                          ${
+                            rating === n
+                              ? "bg-[var(--color-surface-card)] border-[var(--color-brand-primary)] shadow-[var(--shadow-xs)]"
+                              : "bg-transparent border-transparent hover:bg-white/70 hover:border-[var(--color-neutral-200)]"
+                          }
+                        `}
+                        aria-label={`${n} out of 5`}
+                      >
+                        <Star
+                          size={16}
+                          className={active ? "text-[var(--color-brand-primary)]" : "text-[var(--color-neutral-300)]"}
+                          fill={active ? "currentColor" : "none"}
+                        />
+                        <span className="text-[var(--text-xs)] font-semibold text-[var(--color-neutral-700)]">
+                          {n}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div>

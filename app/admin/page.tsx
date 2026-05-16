@@ -3,6 +3,8 @@ import { Card } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/prisma";
 import { Shield, MessageSquareText, ChartNoAxesCombined, Users } from "lucide-react";
+import { cookies } from "next/headers";
+import { getTranslation, Locale } from "@/lib/i18n/translations";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +17,15 @@ function startOfUtcToday() {
 export default async function AdminPage() {
   const admin = await requireAdmin();
   if (!admin.ok) notFound();
+
+  const cookieStore = await cookies();
+  const cookieLocale = cookieStore.get("NEXT_LOCALE")?.value;
+  const locale: Locale =
+    cookieLocale === "am" || cookieLocale === "en"
+      ? (cookieLocale as Locale)
+      : "en";
+  const t = (key: string, params?: Record<string, string>) =>
+    getTranslation(locale, key, params);
 
   const today = startOfUtcToday();
   const now = new Date();
@@ -76,18 +87,18 @@ export default async function AdminPage() {
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[var(--color-neutral-100)] text-[var(--color-neutral-700)] text-xs font-semibold">
               <Shield size={14} />
-              Admin Dashboard
+              {t("admin.badge")}
             </div>
             <h1 className="mt-3 text-[length:var(--text-2xl)] font-bold text-[color:var(--color-neutral-900)]">
-              Usage & feedback overview
+              {t("admin.heroTitle")}
             </h1>
             <p className="mt-1 text-[length:var(--text-sm)] text-[color:var(--color-neutral-600)]">
-              Real-time stats for the current UTC day.
+              {t("admin.heroSubtitle")}
             </p>
           </div>
           <div className="hidden md:flex items-center gap-2 text-[var(--color-neutral-500)]">
             <ChartNoAxesCombined size={18} />
-            <span className="text-xs font-semibold">UTC</span>
+            <span className="text-xs font-semibold">{t("admin.utcLabel")}</span>
           </div>
         </div>
       </Card>
@@ -95,7 +106,9 @@ export default async function AdminPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
         <Card>
           <div className="flex items-center justify-between gap-3">
-            <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">Daily active users</div>
+            <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">
+              {t("admin.stats.dau")}
+            </div>
             <Users size={16} className="text-[var(--color-neutral-400)]" />
           </div>
           <div className="mt-2 text-[length:var(--text-2xl)] font-semibold text-[color:var(--color-neutral-900)]">
@@ -104,7 +117,9 @@ export default async function AdminPage() {
         </Card>
         <Card>
           <div className="flex items-center justify-between gap-3">
-            <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">Currently signed in</div>
+            <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">
+              {t("admin.stats.signedIn")}
+            </div>
             <Users size={16} className="text-[var(--color-neutral-400)]" />
           </div>
           <div className="mt-2 text-[length:var(--text-2xl)] font-semibold text-[color:var(--color-neutral-900)]">
@@ -112,14 +127,18 @@ export default async function AdminPage() {
           </div>
         </Card>
         <Card>
-          <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">Generated recipes (today)</div>
+          <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">
+            {t("admin.stats.generated")}
+          </div>
           <div className="mt-2 text-[length:var(--text-2xl)] font-semibold text-[color:var(--color-neutral-900)]">
             {stats.generatedRecipesToday}
           </div>
         </Card>
         <Card>
           <div className="flex items-center justify-between gap-3">
-            <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">Feedback (today)</div>
+            <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">
+              {t("admin.stats.feedback")}
+            </div>
             <MessageSquareText size={16} className="text-[var(--color-neutral-400)]" />
           </div>
           <div className="mt-2 text-[length:var(--text-2xl)] font-semibold text-[color:var(--color-neutral-900)]">
@@ -127,19 +146,25 @@ export default async function AdminPage() {
           </div>
         </Card>
         <Card>
-          <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">Signups (today)</div>
+          <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">
+            {t("admin.stats.signups")}
+          </div>
           <div className="mt-2 text-[length:var(--text-2xl)] font-semibold text-[color:var(--color-neutral-900)]">
             {stats.signupsToday}
           </div>
         </Card>
         <Card>
-          <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">Failed logins (today)</div>
+          <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">
+            {t("admin.stats.failedLogins")}
+          </div>
           <div className="mt-2 text-[length:var(--text-2xl)] font-semibold text-[color:var(--color-neutral-900)]">
             {stats.failedLoginsToday}
           </div>
         </Card>
         <Card>
-          <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">Failed signups (today)</div>
+          <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">
+            {t("admin.stats.failedSignups")}
+          </div>
           <div className="mt-2 text-[length:var(--text-2xl)] font-semibold text-[color:var(--color-neutral-900)]">
             {stats.failedSignupsToday}
           </div>
@@ -149,14 +174,18 @@ export default async function AdminPage() {
       <Card>
         <div className="flex items-baseline justify-between">
           <h2 className="text-[length:var(--text-lg)] font-semibold text-[color:var(--color-neutral-900)]">
-            Latest feedback
+            {t("admin.feedback.latest")}
           </h2>
-          <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">Showing 50</div>
+          <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">
+            {t("admin.feedback.showing", { count: "50" })}
+          </div>
         </div>
 
         <div className="mt-4 space-y-4">
           {feedback.length === 0 ? (
-            <div className="text-[length:var(--text-sm)] text-[color:var(--color-neutral-600)]">No feedback yet.</div>
+            <div className="text-[length:var(--text-sm)] text-[color:var(--color-neutral-600)]">
+              {t("admin.feedback.empty")}
+            </div>
           ) : (
             feedback.map((f) => (
               <div key={f.id} className="border-t border-[var(--color-neutral-100)] pt-4">
@@ -168,10 +197,12 @@ export default async function AdminPage() {
                     {f.context}
                   </div>
                   {typeof f.rating === "number" ? (
-                    <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">Rating: {f.rating}/5</div>
+                    <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">
+                      {t("admin.feedback.rating", { rating: String(f.rating) })}
+                    </div>
                   ) : null}
                   <div className="text-[length:var(--text-xs)] text-[color:var(--color-neutral-600)]">
-                    {f.user?.name || f.user?.email || "Unknown user"}
+                    {f.user?.name || f.user?.email || t("admin.feedback.unknownUser")}
                   </div>
                 </div>
 
