@@ -18,6 +18,8 @@ import {
 import { Card, Badge, Button } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/I18nContext";
 import FeedbackWidget from "@/components/feedback/FeedbackWidget";
+import { formatAllergenList } from "@/lib/allergy";
+import Link from "next/link";
 
 // ── Types (mirrors lib/gemini.ts) ─────────────────────────────────────
 
@@ -33,6 +35,7 @@ interface GeneratedRecipe {
   ingredients: string[];
   steps: string[];
   tip?: string;
+  allergyWarnings?: { avoided: string[] };
 }
 
 // ── Spice Level Config ────────────────────────────────────────────────
@@ -78,14 +81,38 @@ const COMMON_INGREDIENT_LABEL_KEY_BY_VALUE_LOWER: Record<string, string> =
 
 export default function RecipeGenerator() {
   const { t } = useI18n();
+  const [allergyTerms, setAllergyTerms] = useState<string[]>([]);
+  const [prefsUnauthorized, setPrefsUnauthorized] = useState(false);
   const [inputValue, setInputValue] = useState("");
   const [ingredients, setIngredients] = useState<string[]>([]);
   const [isVegan, setIsVegan] = useState(false);
   const [isSpicy, setIsSpicy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [recipe, setRecipe] = useState<GeneratedRecipe | null>(null);
+  const [allergyAvoided, setAllergyAvoided] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+
+  React.useEffect(() => {
+    fetch("/api/user/preferences")
+      .then(async (res) => {
+        if (res.status === 401) {
+          setPrefsUnauthorized(true);
+          return null;
+        }
+        return (await res.json()) as { allergyIngredients?: unknown };
+      })
+      .then((prefs) => {
+        if (!prefs) return;
+        const list = Array.isArray(prefs.allergyIngredients)
+          ? prefs.allergyIngredients.filter((v): v is string => typeof v === "string").map((v) => v.trim()).filter(Boolean)
+          : [];
+        setAllergyTerms(list);
+      })
+      .catch(() => {
+        // ignore
+      });
+  }, []);
 
   // Add ingredient from text input
   const addIngredient = (value: string) => {
@@ -120,6 +147,7 @@ export default function RecipeGenerator() {
     setLoading(true);
     setError(null);
     setRecipe(null);
+    setAllergyAvoided([]);
     setSaveStatus("idle");
 
     try {
@@ -142,6 +170,7 @@ export default function RecipeGenerator() {
 
       const data: GeneratedRecipe = await res.json();
       setRecipe(data);
+      setAllergyAvoided(Array.isArray(data.allergyWarnings?.avoided) ? data.allergyWarnings!.avoided : []);
     } catch (err) {
       setError(err instanceof Error ? err.message : t("home.generator.error.unexpected"));
     } finally {
@@ -185,6 +214,27 @@ export default function RecipeGenerator() {
 
   return (
     <div className="mb-8 space-y-5">
+      {!prefsUnauthorized && allergyTerms.length === 0 && (
+        <div className="flex items-center justify-between gap-3 px-5 py-4 rounded-[var(--radius-xl)] bg-[var(--color-brand-primary-light)] border border-[var(--color-neutral-100)]">
+          <div className="text-[var(--text-base)] font-semibold text-[var(--color-neutral-700)]">
+            {t("account.allergy.subtitle")}
+          </div>
+          <Link
+            href="/home/account#allergy-profile"
+            className="
+              inline-flex items-center justify-center
+              px-4 py-2 rounded-full
+              bg-[var(--color-brand-primary)] text-white
+              font-semibold text-[var(--text-sm)]
+              hover:bg-[var(--color-brand-primary-hover)]
+              transition-colors shadow-[var(--shadow-brand)]
+              flex-shrink-0
+            "
+          >
+            {t("allergy.cta.createProfile")}
+          </Link>
+        </div>
+      )}
       {/* ── Input Card ── */}
       <Card padding="lg">
         <h3 className="text-[var(--text-xl)] font-bold text-[var(--color-neutral-900)] text-center mb-1">
@@ -353,6 +403,20 @@ export default function RecipeGenerator() {
       {/* ── Recipe Result ── */}
       {recipe && !loading && (
         <Card padding="lg">
+          {allergyAvoided.length > 0 && (
+            <div
+              className="
+                mb-5 flex items-start gap-3 px-5 py-4 rounded-[var(--radius-xl)]
+                bg-[var(--color-error)]/10 border border-[var(--color-error)]/20
+                text-[var(--color-error)]
+              "
+            >
+              <X size={16} className="shrink-0 mt-0.5" />
+              <div className="text-[var(--text-base)] font-semibold">
+                {t("home.generator.allergyAvoided", { items: formatAllergenList(allergyAvoided, t) })}
+              </div>
+            </div>
+          )}
           {/* Header */}
           <div className="flex items-start justify-between mb-5">
             <div>

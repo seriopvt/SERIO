@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n/I18nContext";
 import FeedbackWidget from "@/components/feedback/FeedbackWidget";
+import { formatAllergenList } from "@/lib/allergy";
+import Link from "next/link";
 
 interface NutritionalFacts {
   serving_size: string;
@@ -88,6 +90,29 @@ export default function RecipeDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "unsaving">("idle");
   const [checkedSteps, setCheckedSteps] = useState<Set<number>>(new Set());
+  const [allergyTerms, setAllergyTerms] = useState<string[]>([]);
+  const [prefsUnauthorized, setPrefsUnauthorized] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/user/preferences")
+      .then(async (res) => {
+        if (res.status === 401) {
+          setPrefsUnauthorized(true);
+          return null;
+        }
+        return (await res.json()) as { allergyIngredients?: unknown };
+      })
+      .then((prefs) => {
+        if (!prefs) return;
+        const list = Array.isArray(prefs.allergyIngredients)
+          ? prefs.allergyIngredients.filter((v): v is string => typeof v === "string").map((v) => v.trim()).filter(Boolean)
+          : [];
+        setAllergyTerms(list);
+      })
+      .catch(() => {
+        // ignore
+      });
+  }, []);
 
   useEffect(() => {
     if (!id) return;
@@ -193,6 +218,12 @@ export default function RecipeDetailPage() {
   const motif = CARD_MOTIFS[numId % CARD_MOTIFS.length];
   const completedCount = checkedSteps.size;
   const totalSteps = recipe.steps.length;
+  const allergyMatches =
+    allergyTerms.length === 0
+      ? []
+      : allergyTerms.filter((term) =>
+          recipe.ingredients.some((ing) => ing.toLowerCase().includes(term.toLowerCase()))
+        );
 
   return (
     <div>
@@ -210,6 +241,28 @@ export default function RecipeDetailPage() {
         <ArrowLeft size={14} />
         {t("recipeDetail.back")}
       </button>
+
+      {!prefsUnauthorized && allergyTerms.length === 0 && (
+        <div className="mb-6 flex items-center justify-between gap-3 px-5 py-4 rounded-[var(--radius-xl)] bg-[var(--color-brand-primary-light)] border border-[var(--color-neutral-100)]">
+          <div className="text-[var(--text-base)] font-semibold text-[var(--color-neutral-700)]">
+            {t("account.allergy.subtitle")}
+          </div>
+          <Link
+            href="/home/account#allergy-profile"
+            className="
+              inline-flex items-center justify-center
+              px-4 py-2 rounded-full
+              bg-[var(--color-brand-primary)] text-white
+              font-semibold text-[var(--text-sm)]
+              hover:bg-[var(--color-brand-primary-hover)]
+              transition-colors shadow-[var(--shadow-brand)]
+              flex-shrink-0
+            "
+          >
+            {t("allergy.cta.createProfile")}
+          </Link>
+        </div>
+      )}
 
       {/* ── Hero Banner ── */}
       <div
@@ -312,6 +365,20 @@ export default function RecipeDetailPage() {
           style={{ background: `linear-gradient(to right, ${spice.color}, transparent)` }}
         />
       </div>
+
+      {allergyMatches.length > 0 && (
+        <div
+          className="
+            mb-6 px-5 py-4 rounded-[var(--radius-xl)]
+            bg-[var(--color-error)]/10 border border-[var(--color-error)]/20
+            text-[var(--color-error)]
+          "
+        >
+          <p className="text-[var(--text-base)] font-semibold">
+            {t("allergy.mayTrigger", { items: formatAllergenList(allergyMatches, t) })}
+          </p>
+        </div>
+      )}
 
       {/* ── Save button (full-width on mobile, auto on desktop) ── */}
       <div className="mb-8">
@@ -496,7 +563,17 @@ export default function RecipeDetailPage() {
                     className="mt-1.5 w-2 h-2 rounded-full shrink-0"
                     style={{ background: spice.color, opacity: 0.7 }}
                   />
-                  <span className="text-[var(--text-base)] text-[var(--color-neutral-700)] leading-snug">
+                  <span
+                    className="text-[var(--text-base)] leading-snug"
+                    style={{
+                      color: allergyMatches.some((term) => ing.toLowerCase().includes(term.toLowerCase()))
+                        ? "var(--color-error)"
+                        : "var(--color-neutral-700)",
+                      fontWeight: allergyMatches.some((term) => ing.toLowerCase().includes(term.toLowerCase()))
+                        ? 700
+                        : 400,
+                    }}
+                  >
                     {ing}
                   </span>
                 </li>

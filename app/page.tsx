@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import LandingLanguageSwitcher from "@/components/landing/LandingLanguageSwitcher";
 import { cookies } from "next/headers";
 import { getTranslation, Locale } from "@/lib/i18n/translations";
 import {
@@ -68,6 +69,7 @@ export default async function LandingPage() {
             >
               {t("landing.nav.login")}
             </Link>
+            <LandingLanguageSwitcher />
             <ThemeToggle />
             <Link
               href="/signup"

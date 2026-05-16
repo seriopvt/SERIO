@@ -6,6 +6,7 @@ import {
   Trash2,
   UserCircle2,
   ShieldAlert,
+  AlertTriangle,
   Key,
   Eye,
   EyeOff,
@@ -18,6 +19,7 @@ import {
 import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/lib/i18n/I18nContext";
+import { ALLERGEN_PRESETS, formatAllergen } from "@/lib/allergy";
 
 interface AccountClientProps {
   user: {
@@ -50,6 +52,50 @@ export default function AccountClient({ user, stats, hasApiKey: initialHasKey }:
   const [isRemovingKey, setIsRemovingKey] = useState(false);
   const modalRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // ── Allergy profile state ────────────────────────────────────────────
+  const [allergyIngredients, setAllergyIngredients] = useState<string[]>([]);
+  const [allergyInput, setAllergyInput] = useState("");
+  const [allergyStatus, setAllergyStatus] = useState<"idle" | "saving" | "success" | "error">("idle");
+  const [allergyError, setAllergyError] = useState("");
+  const [allergyFocus, setAllergyFocus] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/user/preferences")
+      .then(async (res) => {
+        if (res.status === 401) return null;
+        const data = await res.json();
+        return data as { allergyIngredients?: unknown };
+      })
+      .then((data) => {
+        if (!data) return;
+        const list = Array.isArray(data.allergyIngredients)
+          ? data.allergyIngredients.filter((v): v is string => typeof v === "string").map((v) => v.trim()).filter(Boolean)
+          : [];
+        const seen = new Set<string>();
+        const deduped: string[] = [];
+        for (const item of list) {
+          const key = item.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          deduped.push(item);
+        }
+        setAllergyIngredients(deduped);
+      })
+      .catch(() => {
+        // ignore
+      });
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.hash !== "#allergy-profile") return;
+    setAllergyFocus(true);
+    const el = document.getElementById("allergy-profile");
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const timeoutId = window.setTimeout(() => setAllergyFocus(false), 2200);
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
   // Focus input when modal opens
   useEffect(() => {
@@ -84,6 +130,78 @@ export default function AccountClient({ user, stats, hasApiKey: initialHasKey }:
 
   const handleLogout = async () => {
     await signOut({ callbackUrl: "/" });
+  };
+
+  const togglePresetAllergen = (term: string) => {
+    setAllergyStatus("idle");
+    setAllergyError("");
+    setAllergyIngredients((prev) => {
+      const exists = prev.some((v) => v.toLowerCase() === term.toLowerCase());
+      if (exists) {
+        const next = prev.filter((v) => v.toLowerCase() !== term.toLowerCase());
+        // Auto-save on unselect
+        void saveAllergyProfile(next);
+        return next;
+      }
+      if (prev.length >= 50) return prev;
+      return [...prev, term];
+    });
+  };
+
+  const addCustomAllergen = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return;
+    const parts = trimmed.split(",").map((s) => s.trim()).filter(Boolean);
+    setAllergyStatus("idle");
+    setAllergyError("");
+    setAllergyIngredients((prev) => {
+      const next = [...prev];
+      for (const part of parts) {
+        if (next.length >= 50) break;
+        if (!next.some((v) => v.toLowerCase() === part.toLowerCase())) {
+          next.push(part.slice(0, 50));
+        }
+      }
+      return next;
+    });
+    setAllergyInput("");
+  };
+
+  const removeAllergen = (term: string) => {
+    setAllergyStatus("idle");
+    setAllergyError("");
+    setAllergyIngredients((prev) => {
+      const next = prev.filter((v) => v.toLowerCase() !== term.toLowerCase());
+      // Auto-save on remove
+      void saveAllergyProfile(next);
+      return next;
+    });
+  };
+
+  const saveAllergyProfile = async (override?: string[]) => {
+    const listToSave = override ?? allergyIngredients;
+    setAllergyStatus("saving");
+    setAllergyError("");
+    try {
+      const res = await fetch("/api/user/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ allergyIngredients: listToSave }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAllergyStatus("error");
+        setAllergyError(data?.error || t("account.allergy.error.saveFailed"));
+        return;
+      }
+      setAllergyIngredients(Array.isArray(data.allergyIngredients) ? data.allergyIngredients : listToSave);
+      setAllergyStatus("success");
+      setTimeout(() => setAllergyStatus("idle"), 1200);
+      router.refresh();
+    } catch {
+      setAllergyStatus("error");
+      setAllergyError(t("account.allergy.error.network"));
+    }
   };
 
   // ── Save API key ─────────────────────────────────────────────────────
@@ -261,6 +379,137 @@ export default function AccountClient({ user, stats, hasApiKey: initialHasKey }:
                 </button>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* ── Allergy Profile ─────────────────────────────────────────────── */}
+        <section id="allergy-profile" className="space-y-3 scroll-mt-24">
+          <h3 className="text-lg font-bold text-[var(--color-neutral-900)]">{t("account.allergy.title")}</h3>
+          <div
+            className={`
+              bg-[var(--color-surface-card)] rounded-[var(--radius-xl)] border border-[var(--color-neutral-100)] p-5
+              transition-shadow duration-300
+              ${allergyFocus ? "shadow-[0_0_0_4px_var(--color-brand-primary-shadow)]" : ""}
+            `}
+          >
+            <p className="text-sm text-[var(--color-neutral-700)] leading-relaxed mb-4">
+              {t("account.allergy.subtitle")}
+            </p>
+
+            {/* Presets */}
+            <div className="mb-4">
+              <p className="text-[var(--text-xs)] font-semibold text-[var(--color-brand-primary)] uppercase tracking-wider mb-2">
+                {t("account.allergy.presets")}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {ALLERGEN_PRESETS.map(({ id, canonical, labelKey }) => {
+                  const active = allergyIngredients.some((v) => v.toLowerCase() === canonical.toLowerCase());
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => togglePresetAllergen(canonical)}
+                      className={`
+                        inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full
+                        border text-[var(--text-sm)] font-semibold
+                        transition-all duration-[var(--transition-base)] cursor-pointer
+                        ${active
+                          ? "bg-[var(--color-brand-primary)] border-[var(--color-brand-primary)] text-white shadow-[var(--shadow-brand)]"
+                          : "border-[var(--color-neutral-200)] text-[var(--color-neutral-500)] hover:border-[var(--color-brand-primary)] hover:text-[var(--color-brand-primary)]"
+                        }
+                      `}
+                    >
+                      <AlertTriangle size={14} />
+                      {t(labelKey)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Custom input */}
+            <div className="flex items-center gap-3">
+              <input
+                type="text"
+                value={allergyInput}
+                onChange={(e) => {
+                  setAllergyInput(e.target.value);
+                  setAllergyStatus("idle");
+                  setAllergyError("");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === ",") {
+                    e.preventDefault();
+                    addCustomAllergen(allergyInput);
+                  }
+                }}
+                onBlur={() => addCustomAllergen(allergyInput)}
+                placeholder={t("account.allergy.inputPlaceholder")}
+                className="
+                  flex-1 px-4 py-3 rounded-[var(--radius-lg)]
+                  bg-[var(--color-neutral-50)]
+                  border border-[var(--color-neutral-200)]
+                  text-[var(--text-base)] text-[var(--color-neutral-700)]
+                  placeholder:text-[var(--color-neutral-500)]
+                  focus:outline-none focus:border-[var(--color-brand-primary)]
+                  focus:ring-2 focus:ring-[var(--color-brand-primary-shadow)]
+                  transition-all duration-[var(--transition-base)]
+                "
+              />
+              <button
+                type="button"
+                onClick={() => saveAllergyProfile()}
+                disabled={allergyStatus === "saving"}
+                className="
+                  px-4 py-3 rounded-[var(--radius-lg)]
+                  bg-[var(--color-neutral-900)] text-white
+                  hover:opacity-90
+                  disabled:opacity-60 disabled:cursor-not-allowed
+                  transition-colors shadow-[var(--shadow-sm)]
+                "
+              >
+                {allergyStatus === "saving"
+                  ? t("account.allergy.saving")
+                  : allergyStatus === "success"
+                  ? t("account.allergy.saved")
+                  : t("account.allergy.save")}
+              </button>
+            </div>
+
+            {/* Selected chips */}
+            {allergyIngredients.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {allergyIngredients.map((term) => (
+                  <span
+                    key={term.toLowerCase()}
+                    className="
+                      inline-flex items-center gap-2
+                      px-3 py-1.5 rounded-full
+                      bg-[var(--color-brand-primary-light)]
+                      text-[var(--color-brand-primary)]
+                      text-[var(--text-sm)] font-semibold
+                    "
+                  >
+                    {formatAllergen(term, t)}
+                    <button
+                      type="button"
+                      onClick={() => removeAllergen(term)}
+                      className="hover:opacity-70 transition-opacity cursor-pointer"
+                      aria-label={`${t("common.remove")} ${term}`}
+                    >
+                      <X size={12} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {allergyStatus === "error" && (
+              <p className="mt-3 text-sm text-[var(--color-error)] flex items-center gap-1.5">
+                <XCircle size={14} />
+                {allergyError || t("account.allergy.error.saveFailed")}
+              </p>
+            )}
           </div>
         </section>
 

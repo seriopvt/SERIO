@@ -11,6 +11,7 @@ export interface RecipePreferences {
   vegan?: boolean;
   spicy?: boolean;
   timeLimit?: number; // minutes
+  avoidIngredients?: string[];
 }
 
 export interface GeneratedRecipe {
@@ -36,6 +37,11 @@ function buildPrompt(
   if (prefs.vegan) prefLines.push("- Must be fully vegan (no meat, no dairy, no eggs, no honey)");
   if (prefs.spicy) prefLines.push("- Should be spicy (berbere-forward or peppery)");
   if (prefs.timeLimit) prefLines.push(`- Total cook time must be ≤ ${prefs.timeLimit} minutes`);
+  if (prefs.avoidIngredients && prefs.avoidIngredients.length > 0) {
+    prefLines.push(
+      `- Allergy/safety: Do NOT include or suggest any of these ingredients (or close variants): ${prefs.avoidIngredients.join(", ")}`
+    );
+  }
 
   const prefBlock =
     prefLines.length > 0
